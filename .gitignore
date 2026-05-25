@@ -5,6 +5,7 @@
 /frontend/out-tsc/
 /backend/target/
 /backend/.mvn/
+/microservicos/**/target/
 /**/build/
 /**/dist/
 
@@ -85,3 +86,4 @@ ci-artifacts/
 # Se quiser versionar um exemplo de configuração, mantenha um arquivo de exemplo:
 # application.properties.example
 backend/src/main/java/com/exemplo/crudmongo/index.html
+.claude/

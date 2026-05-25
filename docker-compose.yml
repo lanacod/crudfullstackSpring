@@ -1,5 +1,8 @@
 services:
-  # Backend - Spring Boot
+
+  # ===========================================================================
+  # MONOLITO — aplicacao original Spring Boot + MongoDB
+  # ===========================================================================
   app:
     build:
       context: ./backend
@@ -8,11 +11,9 @@ services:
       - "8080:8080"
     environment:
       - SPRING_DATA_MONGODB_URI=mongodb+srv://usuariodobanco:senha@cluster0.datgvgs.mongodb.net/nomedobanco?retryWrites=true&w=majority
-
     networks:
       - app-network
 
-  # Frontend - Angular com Nginx configurado para redirecionar /api para o backend
   frontend:
     build:
       context: ./frontend
@@ -21,6 +22,100 @@ services:
       - "4200:80"
     depends_on:
       - app
+    networks:
+      - app-network
+
+  # ===========================================================================
+  # MICROSERVICOS — Nivel 1: cada entidade em seu proprio servico
+  # ===========================================================================
+
+  matricula-service:
+    build:
+      context: ./microservicos/matricula-service
+    container_name: matricula-service
+    ports:
+      - "8081:8081"
+    environment:
+      # Nivel 2: aponta para os outros servicos pela rede Docker (nome do container)
+      - SERVICE_PESSOA_URL=http://pessoa-service:8082
+      - SERVICE_CURSO_URL=http://curso-service:8083
+    depends_on:
+      - pessoa-service
+      - curso-service
+    networks:
+      - app-network
+
+  pessoa-service:
+    build:
+      context: ./microservicos/pessoa-service
+    container_name: pessoa-service
+    ports:
+      - "8082:8082"
+    networks:
+      - app-network
+
+  curso-service:
+    build:
+      context: ./microservicos/curso-service
+    container_name: curso-service
+    ports:
+      - "8083:8083"
+    networks:
+      - app-network
+
+  disciplina-service:
+    build:
+      context: ./microservicos/disciplina-service
+    container_name: disciplina-service
+    ports:
+      - "8084:8084"
+    networks:
+      - app-network
+
+  professor-service:
+    build:
+      context: ./microservicos/professor-service
+    container_name: professor-service
+    ports:
+      - "8085:8085"
+    networks:
+      - app-network
+
+  turma-service:
+    build:
+      context: ./microservicos/turma-service
+    container_name: turma-service
+    ports:
+      - "8086:8086"
+    networks:
+      - app-network
+
+  # ===========================================================================
+  # Nivel 5 — API Gateway: ponto de entrada unico para todos os microservicos
+  # Mapeado na porta 9090 do host para nao conflitar com o monolito (8080)
+  # Dentro da rede Docker o gateway escuta na porta 8080
+  # ===========================================================================
+  gateway-service:
+    build:
+      context: ./microservicos/gateway-service
+    container_name: gateway-service
+    ports:
+      - "9090:8080"
+    environment:
+      # Aponta para os microservicos pelo nome dos containers na rede Docker
+      - SERVICE_MATRICULA_URL=http://matricula-service:8081
+      - SERVICE_PESSOA_URL=http://pessoa-service:8082
+      - SERVICE_CURSO_URL=http://curso-service:8083
+      - SERVICE_DISCIPLINA_URL=http://disciplina-service:8084
+      - SERVICE_PROFESSOR_URL=http://professor-service:8085
+      - SERVICE_TURMA_URL=http://turma-service:8086
+    depends_on:
+      - matricula-service
+      - pessoa-service
+      - curso-service
+      - disciplina-service
+      - professor-service
+      - turma-service
     networks:
       - app-network
 

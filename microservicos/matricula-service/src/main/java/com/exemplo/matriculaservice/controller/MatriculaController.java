@@ -1,5 +1,6 @@
 package com.exemplo.matriculaservice.controller;
 
+import com.exemplo.matriculaservice.dto.MatriculaDetalhadaDTO;
 import com.exemplo.matriculaservice.model.Matricula;
 import com.exemplo.matriculaservice.service.MatriculaService;
 import org.springframework.http.HttpStatus;
@@ -9,19 +10,20 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * Controller REST do microservi�o de Matr�culas.
+ * Controller REST do microservico de Matriculas.
  *
  * Base URL: http://localhost:8081/api/matriculas
  *
- * Endpoints dispon�veis:
- *   GET    /api/matriculas              ? lista todas
- *   GET    /api/matriculas/{id}         ? busca por ID
- *   GET    /api/matriculas/pessoa/{id}  ? lista por pessoa
- *   GET    /api/matriculas/curso/{id}   ? lista por curso
- *   POST   /api/matriculas              ? cria nova
- *   PUT    /api/matriculas/{id}         ? atualiza
- *   PATCH  /api/matriculas/{id}/desativar ? desativa (soft delete)
- *   DELETE /api/matriculas/{id}         ? remove permanentemente
+ * Endpoints:
+ *   GET    /api/matriculas                   — lista todas
+ *   GET    /api/matriculas/{id}              — busca por ID
+ *   GET    /api/matriculas/{id}/detalhada    — Nivel 2: com nome da pessoa e do curso
+ *   GET    /api/matriculas/pessoa/{id}       — lista por pessoa
+ *   GET    /api/matriculas/curso/{id}        — lista por curso
+ *   POST   /api/matriculas                   — cria nova (201)
+ *   PUT    /api/matriculas/{id}              — atualiza
+ *   PATCH  /api/matriculas/{id}/desativar    — soft delete
+ *   DELETE /api/matriculas/{id}              — remove permanente
  */
 @RestController
 @RequestMapping("/api/matriculas")
@@ -44,6 +46,20 @@ public class MatriculaController {
         return service.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Nivel 2 — Resposta enriquecida com dados de outros microservicos.
+     * Chama pessoa-service e curso-service via HTTP para obter os nomes.
+     * Nivel 3.2 — Se algum servico estiver fora, retorna "indisponivel" no campo.
+     */
+    @GetMapping("/{id}/detalhada")
+    public ResponseEntity<MatriculaDetalhadaDTO> buscarDetalhada(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(service.buscarDetalhada(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @GetMapping("/pessoa/{pessoaId}")
